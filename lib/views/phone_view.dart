@@ -15,18 +15,12 @@ class PhoneView extends StatelessWidget {
     // Responsive design values based on screen height
     final mediaQuery = MediaQuery.of(context);
     final screenHeight = mediaQuery.size.height;
-    final bool isSmallScreen = screenHeight < 760;
+    final bool isSmallScreen = screenHeight < 820;
 
     final double titlePaddingTop = isSmallScreen ? 12.0 : 24.0;
     final double titlePaddingBottom = isSmallScreen ? 4.0 : 8.0;
     final double sectionPaddingVertical = isSmallScreen ? 4.0 : 8.0;
     final double contactListHeight = isSmallScreen ? 90.0 : 110.0;
-    final double dialNumberHeight = isSmallScreen ? 44.0 : 60.0;
-    final double dialNumberFontSize = isSmallScreen ? 26.0 : 32.0;
-    final double keySize = isSmallScreen ? 56.0 : 68.0;
-    final double keyFontSize = isSmallScreen ? 22.0 : 26.0;
-    final double keyRowPadding = isSmallScreen ? 4.0 : 8.0;
-    final double callBtnSize = isSmallScreen ? 60.0 : 72.0;
     final double verticalSpacing = isSmallScreen ? 8.0 : 16.0;
 
     // Listen to error updates and show SnackBar if needed
@@ -38,6 +32,7 @@ class PhoneView extends StatelessWidget {
     }
 
     return SafeArea(
+      bottom: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -84,111 +79,152 @@ class PhoneView extends StatelessWidget {
 
           // Dialer Screen Area (Displaying the entered number)
           Expanded(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 32),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  // Dialed Number Text Display
-                  Container(
-                    alignment: Alignment.center,
-                    height: dialNumberHeight,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const SizedBox(width: 48), // Spacer to balance backspace
-                        Expanded(
-                          child: SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            reverse: true,
-                            child: Text(
-                              viewModel.dialedNumber.isEmpty
-                                  ? 'Marcar Número'
-                                  : viewModel.dialedNumber,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: dialNumberFontSize,
-                                fontWeight: FontWeight.bold,
-                                color: viewModel.dialedNumber.isEmpty
-                                    ? (isDark ? Colors.grey[600] : Colors.grey[400])
-                                    : (isDark ? Colors.white : const Color(0xFF0F172A)),
-                                letterSpacing: 2,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final availableHeight = constraints.maxHeight;
+
+                double keySize = 64.0;
+                double callBtnSize = 64.0;
+                double keyRowPadding = 6.0;
+                double verticalSpacing = 12.0;
+                double dialNumberHeight = 56.0;
+                double keyFontSize = 24.0;
+
+                if (availableHeight < 420) {
+                  keySize = 48.0;
+                  callBtnSize = 50.0;
+                  keyRowPadding = 3.0;
+                  verticalSpacing = 6.0;
+                  dialNumberHeight = 40.0;
+                  keyFontSize = 20.0;
+                } else if (availableHeight < 480) {
+                  keySize = 54.0;
+                  callBtnSize = 56.0;
+                  keyRowPadding = 4.0;
+                  verticalSpacing = 8.0;
+                  dialNumberHeight = 44.0;
+                  keyFontSize = 22.0;
+                } else if (availableHeight > 560) {
+                  keySize = 68.0;
+                  callBtnSize = 72.0;
+                  keyRowPadding = 8.0;
+                  verticalSpacing = 16.0;
+                  dialNumberHeight = 60.0;
+                  keyFontSize = 26.0;
+                }
+
+                final bool isSmallDialer = availableHeight < 480;
+                final double callIconSize = isSmallDialer ? 24.0 : 30.0;
+                final double backspaceIconSize = isSmallDialer ? 22.0 : 26.0;
+                final double clearPadding = isSmallDialer ? 12.0 : 16.0;
+
+                return Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 32),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      // Dialed Number Text Display
+                      Container(
+                        alignment: Alignment.center,
+                        height: dialNumberHeight,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const SizedBox(width: 48), // Spacer to balance backspace
+                            Expanded(
+                              child: SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                reverse: true,
+                                child: Text(
+                                  viewModel.dialedNumber.isEmpty
+                                      ? 'Marcar Número'
+                                      : viewModel.dialedNumber,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: isSmallDialer ? 26.0 : 32.0,
+                                    fontWeight: FontWeight.bold,
+                                    color: viewModel.dialedNumber.isEmpty
+                                        ? (isDark ? Colors.grey[600] : Colors.grey[400])
+                                        : (isDark ? Colors.white : const Color(0xFF0F172A)),
+                                    letterSpacing: 2,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            if (viewModel.dialedNumber.isNotEmpty)
+                              IconButton(
+                                icon: const Icon(Icons.backspace_outlined),
+                                color: theme.colorScheme.primary,
+                                iconSize: backspaceIconSize,
+                                onPressed: viewModel.deleteDigit,
+                              )
+                            else
+                              const SizedBox(width: 48),
+                          ],
+                        ),
+                      ),
+                      SizedBox(height: verticalSpacing),
+
+                      // Keyboard Rows
+                      _buildDialerRow(context, ['1', '2', '3'], ['', 'A B C', 'D E F'], keySize, keyFontSize, keyRowPadding),
+                      _buildDialerRow(context, ['4', '5', '6'], ['G H I', 'J K L', 'M N O'], keySize, keyFontSize, keyRowPadding),
+                      _buildDialerRow(context, ['7', '8', '9'], ['P Q R S', 'T U V', 'W X Y Z'], keySize, keyFontSize, keyRowPadding),
+                      _buildDialerRow(context, ['*', '0', '#'], ['', '+', ''], keySize, keyFontSize, keyRowPadding),
+                      SizedBox(height: verticalSpacing),
+
+                      // Call Button & Clear Container
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          // Clear button
+                          Opacity(
+                            opacity: viewModel.dialedNumber.isNotEmpty ? 1.0 : 0.0,
+                            child: IconButton(
+                              icon: const Icon(Icons.close),
+                              style: IconButton.styleFrom(
+                                foregroundColor: Colors.redAccent,
+                                padding: EdgeInsets.all(clearPadding),
+                              ),
+                              onPressed: viewModel.dialedNumber.isNotEmpty
+                                  ? viewModel.clearDialer
+                                  : null,
+                            ),
+                          ),
+
+                          // Trigger call button
+                          GestureDetector(
+                            onTap: () => viewModel.launchCall(viewModel.dialedNumber),
+                            child: Container(
+                              width: callBtnSize,
+                              height: callBtnSize,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: const Color(0xFF10B981), // Emerald green
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: const Color(0xFF10B981).withOpacity(0.3),
+                                    blurRadius: isSmallDialer ? 10 : 15,
+                                    offset: Offset(0, isSmallDialer ? 4 : 6),
+                                  ),
+                                ],
+                              ),
+                              child: Icon(
+                                Icons.phone,
+                                color: Colors.white,
+                                size: callIconSize,
                               ),
                             ),
                           ),
-                        ),
-                        if (viewModel.dialedNumber.isNotEmpty)
-                          IconButton(
-                            icon: const Icon(Icons.backspace_outlined),
-                            color: theme.colorScheme.primary,
-                            iconSize: isSmallScreen ? 22 : 26,
-                            onPressed: viewModel.deleteDigit,
-                          )
-                        else
+
+                          // Symmetric Spacer
                           const SizedBox(width: 48),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: verticalSpacing),
-
-                  // Keyboard Rows
-                  _buildDialerRow(context, ['1', '2', '3'], ['', 'A B C', 'D E F'], keySize, keyFontSize, keyRowPadding),
-                  _buildDialerRow(context, ['4', '5', '6'], ['G H I', 'J K L', 'M N O'], keySize, keyFontSize, keyRowPadding),
-                  _buildDialerRow(context, ['7', '8', '9'], ['P Q R S', 'T U V', 'W X Y Z'], keySize, keyFontSize, keyRowPadding),
-                  _buildDialerRow(context, ['*', '0', '#'], ['', '+', ''], keySize, keyFontSize, keyRowPadding),
-                  SizedBox(height: isSmallScreen ? 8.0 : 16.0),
-
-                  // Call Button & Clear Container
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      // Clear button
-                      Opacity(
-                        opacity: viewModel.dialedNumber.isNotEmpty ? 1.0 : 0.0,
-                        child: IconButton(
-                          icon: const Icon(Icons.close),
-                          style: IconButton.styleFrom(
-                            foregroundColor: Colors.redAccent,
-                            padding: EdgeInsets.all(isSmallScreen ? 12 : 16),
-                          ),
-                          onPressed: viewModel.dialedNumber.isNotEmpty
-                              ? viewModel.clearDialer
-                              : null,
-                        ),
+                        ],
                       ),
-
-                      // Trigger call button
-                      GestureDetector(
-                        onTap: () => viewModel.launchCall(viewModel.dialedNumber),
-                        child: Container(
-                          width: callBtnSize,
-                          height: callBtnSize,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: const Color(0xFF10B981), // Emerald green
-                            boxShadow: [
-                              BoxShadow(
-                                color: const Color(0xFF10B981).withOpacity(0.3),
-                                blurRadius: isSmallScreen ? 10 : 15,
-                                offset: Offset(0, isSmallScreen ? 4 : 6),
-                              ),
-                            ],
-                          ),
-                          child: Icon(
-                            Icons.phone,
-                            color: Colors.white,
-                            size: isSmallScreen ? 26 : 32,
-                          ),
-                        ),
-                      ),
-
-                      // Symmetric Spacer
-                      const SizedBox(width: 48),
+                      SizedBox(height: verticalSpacing),
                     ],
                   ),
-                  SizedBox(height: isSmallScreen ? 8.0 : 20.0),
-                ],
-              ),
+                );
+              },
             ),
           ),
         ],
